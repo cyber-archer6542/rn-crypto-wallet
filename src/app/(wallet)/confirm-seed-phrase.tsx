@@ -95,7 +95,10 @@ export default function Page() {
     const originalSeedPhrase = await getPhrase();
 
     if (selectedWords.join(" ") === originalSeedPhrase) {
-      router.push(ROUTES.walletCreatedSuccessfully);
+      router.push({
+        pathname: ROUTES.walletCreatedSuccessfully,
+        params: { successState: "CREATED_WALLET" },
+      });
     } else {
       console.log("no success");
     }
