@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import { SafeAreaView } from "react-native";
+import { SafeAreaView, ScrollView } from "react-native";
+import { useDispatch } from "react-redux";
 import styled from "styled-components/native";
 import * as Clipboard from "expo-clipboard";
+import { router } from "expo-router";
 import { useTheme } from "styled-components";
-import { ThemeType } from "../../styles/theme";
-import Button from "../../components/Button/Button";
-import Copy from "../../assets/svg/copy.svg";
-import type { RootState } from "../../store";
 import { getPhrase } from "../../hooks/use-storage-state";
+import { ThemeType } from "../../styles/theme";
+import Copy from "../../assets/svg/copy.svg";
+import Button from "../../components/Button/Button";
+import Bubble from "../../components/Bubble/Bubble";
 
 const SafeAreaContainer = styled(SafeAreaView)<{ theme: ThemeType }>`
   flex: 1;
@@ -46,8 +47,7 @@ const Subtitle = styled.Text<{ theme: ThemeType }>`
 const ButtonContainer = styled.View<{ theme: ThemeType }>`
   padding-left: ${(props) => props.theme.spacing.large};
   padding-right: ${(props) => props.theme.spacing.large};
-  padding-bottom: ${(props) => props.theme.spacing.large};
-  padding-top: ${(props) => props.theme.spacing.small};
+  padding-bottom: ${(props) => props.theme.spacing.medium};
   width: 100%;
 `;
 
@@ -104,71 +104,36 @@ export default function Page() {
 
   return (
     <SafeAreaContainer>
-      <ContentContainer>
-        <TextContainer>
-          <Title>Secret Recovery Phrase</Title>
-          <Subtitle>
-            This is the only way you will be able to recover your account.
-            Please store it somewhere safe!
-          </Subtitle>
-        </TextContainer>
-        <SeedPhraseContainer>
-          {seedPhrase.map((word, index) => (
-            <Bubble key={index} word={word} number={index + 1} />
-          ))}
-        </SeedPhraseContainer>
-        <SecondaryButtonContainer onPress={handleCopy}>
-          <LogoContainer>
-            <Copy fill={theme.colors.white} />
-          </LogoContainer>
-          <SecondaryButtonText>{buttonText}</SecondaryButtonText>
-        </SecondaryButtonContainer>
-      </ContentContainer>
-
+      <ScrollView contentContainerStyle={{ flex: 1 }}>
+        <ContentContainer>
+          <TextContainer>
+            <Title>Secret Recovery Phrase</Title>
+            <Subtitle>
+              This is the only way you will be able to recover your account.
+              Please store it somewhere safe!
+            </Subtitle>
+          </TextContainer>
+          <SeedPhraseContainer>
+            {seedPhrase.map((word, index) => (
+              <Bubble key={index} word={word} number={index + 1} />
+            ))}
+          </SeedPhraseContainer>
+          <SecondaryButtonContainer onPress={handleCopy}>
+            <LogoContainer>
+              <Copy fill={theme.colors.white} />
+            </LogoContainer>
+            <SecondaryButtonText>{buttonText}</SecondaryButtonText>
+          </SecondaryButtonContainer>
+        </ContentContainer>
+      </ScrollView>
       <ButtonContainer>
         <Button
           color={theme.colors.white}
           backgroundColor={theme.colors.primary}
-          onPress={() => console.log("proud")}
+          onPress={() => router.push("/(wallet)/confirm-seed-phrase")}
           title="Ok, I saved it"
         />
       </ButtonContainer>
     </SafeAreaContainer>
   );
 }
-
-const BubbleContainer = styled.View<{ theme: ThemeType }>`
-  background-color: ${(props) => props.theme.colors.dark};
-  padding: ${(props) => props.theme.spacing.small};
-  border-radius: ${(props) => props.theme.borderRadius.extraLarge};
-  border-width: 1px;
-  border-color: ${(props) => props.theme.colors.grey};
-  margin: 5px;
-  height: 55px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-around;
-  width: 45%;
-`;
-
-const BubbleText = styled.Text<{ theme: ThemeType }>`
-  font-family: ${(props) => props.theme.fonts.families.openBold};
-  font-size: ${(props) => props.theme.fonts.sizes.large};
-  color: ${(props) => props.theme.fonts.colors.primary};
-`;
-
-const Line = styled.Text`
-  background-color: ${({ theme }) => theme.colors.white};
-`;
-
-const Bubble = ({ word, number }: { word: string; number: number }) => {
-  const num = number.toString();
-  return (
-    <BubbleContainer>
-      <BubbleText>{num}</BubbleText>
-      <Line></Line>
-      <BubbleText>{word}</BubbleText>
-    </BubbleContainer>
-  );
-};
