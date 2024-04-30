@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { View, SafeAreaView, ScrollView, Text } from "react-native";
+import { View, SafeAreaView, ScrollView } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
-import { router } from "expo-router";
+import { router, Link } from "expo-router";
 import styled, { useTheme } from "styled-components/native";
-import { clearPersistedState } from "../../store";
 import { ROUTES } from "../../constants/routes";
 import { ThemeType } from "../../styles/theme";
 import type { RootState } from "../../store";
@@ -12,7 +11,8 @@ import {
   updateSolanaBalance,
 } from "../../store/walletSlice";
 import type { AppDispatch } from "../../store";
-import { fetchCryptoPrices } from "../../utils/fetchCryptoPrices";
+// import { fetchCryptoPrices } from "../../utils/fetchCryptoPrices";
+import { formatDollar } from "../../utils/formatDollars";
 import { getSolanaBalance } from "../../utils/getSolanaBalance";
 import PrimaryButton from "../../components/PrimaryButton/PrimaryButton";
 import SendIcon from "../../assets/svg/send.svg";
@@ -93,11 +93,6 @@ export default function Index() {
   const [solUsd, setSolUsd] = useState(0);
   const [ethUsd, setEthUsd] = useState(0);
 
-  const logout = () => {
-    clearPersistedState();
-    router.replace("/(wallet)/wallet-setup");
-  };
-
   useEffect(() => {
     const fetchSolanaBalance = async () => {
       const currentSolBalance = await getSolanaBalance(solWalletAddress);
@@ -130,13 +125,15 @@ export default function Index() {
 
   console.log("eth address", ethWalletAddress);
   console.log("eth balance", ethBalance);
+  console.log("sol address", solWalletAddress);
+  console.log("sol balance", solBalance);
   console.log("usd balance", usdBalance);
   return (
     <SafeAreaContainer>
       <ScrollView>
         <ContentContainer>
           <BalanceContainer>
-            <BalanceText>${usdBalance.toFixed(2)}</BalanceText>
+            <BalanceText>{formatDollar(usdBalance)}</BalanceText>
           </BalanceContainer>
           <ActionContainer>
             <PrimaryButton
@@ -162,32 +159,31 @@ export default function Index() {
           <SectionTitle>Assets</SectionTitle>
           <CryptoInfoCardContainer>
             <CardView>
-              <CryptoInfoCard
-                usdCryptoPrice={`$${ethUsd.toFixed(2)}`}
-                cryptoBalanceAmount={`${ethBalance} ETH`}
-                icon={
-                  <EthereumIcon
-                    width={35}
-                    height={35}
-                    fill={theme.colors.white}
-                  />
-                }
-                onPress={() => router.push(ROUTES.sendCrypto)}
-                btnText="Ethereum"
-              />
+              <Link href="/token/ethereum">
+                <CryptoInfoCard
+                  usdCryptoPrice={formatDollar(ethUsd)}
+                  cryptoBalanceAmount={`${ethBalance} ETH`}
+                  icon={
+                    <EthereumIcon
+                      width={35}
+                      height={35}
+                      fill={theme.colors.white}
+                    />
+                  }
+                  btnText="Ethereum"
+                />
+              </Link>
             </CardView>
             <CardView>
               <CryptoInfoCard
-                usdCryptoPrice={`$${solUsd.toFixed(2)}`}
+                usdCryptoPrice={formatDollar(solUsd)}
                 cryptoBalanceAmount={`${solBalance} SOL`}
                 icon={<SolanaIcon width={25} height={25} fill="#14F195" />}
-                onPress={() => router.push(ROUTES.receiveCrypto)}
                 btnText="Solana"
               />
             </CardView>
           </CryptoInfoCardContainer>
         </ContentContainer>
-        <Text onPress={() => logout()}>logout</Text>
       </ScrollView>
     </SafeAreaContainer>
   );
