@@ -1,6 +1,5 @@
 import styled from "styled-components/native";
 import { ThemeType } from "../../styles/theme";
-import ImportWalletIcon from "../../assets/svg/import-wallet.svg";
 import React from "react";
 
 interface ButtonTextProps {
@@ -11,6 +10,11 @@ interface ButtonTextProps {
 
 interface ButtonContainerProps {
   backgroundColor?: string;
+  theme: ThemeType;
+}
+
+interface CircleProps {
+  iconBackgroundColor?: string;
   theme: ThemeType;
 }
 
@@ -35,7 +39,7 @@ const PrimaryTextContainer = styled.View<{ theme: ThemeType }>`
   flex-direction: column;
 `;
 
-const Circle = styled.View<{ theme: ThemeType }>`
+const Circle = styled.View<CircleProps>`
   justify-content: center;
   align-items: center;
   width: 40px;
@@ -51,6 +55,7 @@ interface ButtonProps {
   color?: string;
   backgroundColor?: string;
   icon: React.ReactNode;
+  iconBackgroundColor?: string;
 }
 
 const PrimaryButton: React.FC<ButtonProps> = ({
@@ -59,6 +64,7 @@ const PrimaryButton: React.FC<ButtonProps> = ({
   backgroundColor,
   disabled = false,
   icon,
+  iconBackgroundColor,
 }) => {
   return (
     <PrimaryButtonContainer
@@ -66,7 +72,7 @@ const PrimaryButton: React.FC<ButtonProps> = ({
       backgroundColor={backgroundColor}
       onPress={disabled ? null : onPress}
     >
-      <Circle>{icon}</Circle>
+      <Circle iconBackgroundColor={iconBackgroundColor}>{icon}</Circle>
       <PrimaryTextContainer>
         <PrimaryButtonText>{btnText}</PrimaryButtonText>
       </PrimaryTextContainer>
