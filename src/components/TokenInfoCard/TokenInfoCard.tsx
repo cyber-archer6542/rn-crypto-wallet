@@ -86,6 +86,7 @@ interface TokenInfoCardProps {
   tokenName: string;
   tokenSymbol: string;
   network: string;
+  price?: number;
 }
 
 const TokenInfoCard: React.FC<TokenInfoCardProps> = ({
