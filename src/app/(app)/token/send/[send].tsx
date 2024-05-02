@@ -1,28 +1,22 @@
-import "react-native-get-random-values";
-import "@ethersproject/shims";
-
-import { useEffect, useState, ChangeEvent } from "react";
+import { useState, ChangeEvent } from "react";
 import { SafeAreaView } from "react-native";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { router, useLocalSearchParams } from "expo-router";
 import styled, { useTheme } from "styled-components/native";
-import { JsonRpcProvider, formatEther, parseEther } from "ethers";
 import { Formik } from "formik";
 import { ThemeType } from "../../../../styles/theme";
 import { TICKERS } from "../../../../constants/tickers";
 import { ROUTES } from "../../../../constants/routes";
-import type { AppDispatch, RootState } from "../../../../store";
+import type { RootState } from "../../../../store";
 import SolanaIcon from "../../../../assets/svg/solana.svg";
 import EthereumIcon from "../../../../assets/svg/ethereum_plain.svg";
 import { capitalizeFirstLetter } from "../../../../utils/capitalizeFirstLetter";
 import { formatDollar } from "../../../../utils/formatDollars";
-import { isAddressValid } from "../../../../utils/etherHelpers";
+import {
+  isAddressValid,
+  calculateGasAndAmounts,
+} from "../../../../utils/etherHelpers";
 import Button from "../../../../components/Button/Button";
-
-const { EXPO_PUBLIC_ALCHEMY_KEY, EXPO_PUBLIC_ALCHEMY_URL } = process.env;
-const ethereumUrl = EXPO_PUBLIC_ALCHEMY_URL + EXPO_PUBLIC_ALCHEMY_KEY;
-
-const provider = new JsonRpcProvider(ethereumUrl);
 
 type FormikChangeHandler = {
   (e: ChangeEvent<any>): void;
@@ -165,23 +159,18 @@ const FormWrapper = styled.View<{ theme: ThemeType }>`
 `;
 
 export default function SendPage() {
-  const dispatch = useDispatch<AppDispatch>();
   const { send } = useLocalSearchParams();
   const theme = useTheme();
 
   const chainName = send as string;
   const ticker = TICKERS[chainName];
 
-  const tokenAddress = useSelector(
-    (state: RootState) => state.wallet[chainName].address
-  );
   const tokenBalance = useSelector(
     (state: RootState) => state.wallet[chainName].balance
   );
 
   const [isAddressInputFocused, setIsAddressInputFocused] = useState(false);
   const [isAmountInputFocused, setIsAmountInputFocused] = useState(false);
-  const [gasPrice, setGasPrice] = useState(0);
 
   const renderIcons = () => {
     switch (chainName) {
@@ -236,19 +225,12 @@ export default function SendPage() {
     ) {
       errors.amount = "Insufficient funds";
     } else {
-      const amountInWei = parseEther(values.amount);
-      const transaction = {
-        to: values.address,
-        value: amountInWei,
-      };
-      const gasEstimate = await provider.estimateGas(transaction);
-      const intGasEstimate = BigInt(gasEstimate);
-      const gasPrice = (await provider.getFeeData()).gasPrice;
-      const intGasPrice = BigInt(gasPrice);
-      const totalGasCost = intGasEstimate * intGasPrice;
-      const totalCost = formatEther(totalGasCost + amountInWei);
+      const { totalCostMinusGas } = await calculateGasAndAmounts(
+        values.address,
+        values.amount
+      );
 
-      if (totalCost > tokenBalance) {
+      if (totalCostMinusGas > tokenBalance) {
         errors.amount = "Insufficient funds for amount plus gas costs";
       }
     }
@@ -266,22 +248,12 @@ export default function SendPage() {
     address: string
   ) => {
     try {
-      const dummyTransaction = {
-        to: address,
-        value: parseEther(tokenBalance.toString()),
-      };
+      const { totalCostMinusGas } = await calculateGasAndAmounts(
+        address,
+        tokenBalance.toString()
+      );
 
-      const gasLimit = await provider.estimateGas(dummyTransaction);
-      const gasPrice = (await provider.getFeeData()).gasPrice;
-      const intGasLimit = BigInt(gasLimit);
-      const intGasPrice = BigInt(gasPrice);
-      const gasCost = intGasLimit * intGasPrice;
-      const tokenBalanceInWei = parseEther(tokenBalance.toString());
-
-      const maxAmountWei = tokenBalanceInWei - gasCost;
-      const maxAmountEther = formatEther(maxAmountWei);
-
-      setFieldValue("amount", maxAmountEther);
+      setFieldValue("amount", totalCostMinusGas);
     } catch (error) {
       console.error("Failed to calculate max amount:", error);
       setFieldValue("amount", "0");
@@ -289,12 +261,18 @@ export default function SendPage() {
   };
 
   const handleSubmit = async (values: { address: string; amount: string }) => {
+    const { gasEstimate } = await calculateGasAndAmounts(
+      values.address,
+      values.amount
+    );
+
     router.push({
       pathname: ROUTES.sendConfirmation,
       params: {
         address: values.address,
         amount: values.amount,
         chainName: chainName,
+        gasEstimate: gasEstimate,
       },
     });
   };
